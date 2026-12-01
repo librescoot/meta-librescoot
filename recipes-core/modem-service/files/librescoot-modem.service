@@ -4,6 +4,7 @@ Requires=valkey.service
 After=valkey.service dbus.service ModemManager.service
 Wants=ModemManager.service
 RequiresMountsFor=/data
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -11,6 +12,7 @@ User=root
 Group=root
 ExecStart=/usr/bin/modem-service -interface wwan0
 Restart=always
+RestartSec=2
 KillMode=mixed
 
 [Install]

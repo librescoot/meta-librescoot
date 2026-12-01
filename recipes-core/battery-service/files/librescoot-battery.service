@@ -5,6 +5,7 @@ After=valkey.service
 After=librescoot-vehicle.service
 Wants=systemd-logind.service
 After=systemd-logind.service dbus.socket
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -13,6 +14,7 @@ Group=root
 Nice=-10
 ExecStart=/usr/bin/battery-service
 Restart=always
+RestartSec=2
 KillMode=mixed
 
 [Install]

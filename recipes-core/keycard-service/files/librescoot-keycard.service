@@ -3,6 +3,7 @@ Description=Librescoot Keycard Service
 Requires=valkey.service
 After=valkey.service
 After=librescoot-vehicle.service
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -10,6 +11,7 @@ User=root
 Group=root
 ExecStart=/usr/bin/keycard-service -led-device /dev/i2c-2
 Restart=always
+RestartSec=2
 
 [Install]
 WantedBy=multi-user.target
