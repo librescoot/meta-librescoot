@@ -52,7 +52,9 @@ enabled at boot.
 
 `librescoot-usb0-failsafe` (mdb-netconfig) starts the link unit when
 vehicle-service never recorded a gate decision, and falls back to raising usb0
-directly on images that carry no ppp-link.
+directly on images that carry no ppp-link. In the same case it starts
+`ppp-link.service` if `vehicle[dashboard:power]` is `on`, the field
+vehicle-service itself syncs the PPP link to when it restarts.
 
 ## Regression tests
 

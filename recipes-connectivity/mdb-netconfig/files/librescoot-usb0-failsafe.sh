@@ -26,3 +26,11 @@ echo "No usb0 gate decision recorded, raising usb0 for recovery"
 # Through the link unit when it is there, so the route monitor comes up with
 # the link. Bootstrap images ship no ppp-link and keep the direct call.
 systemctl start librescoot-dbc-link.service 2>/dev/null || ip link set usb0 up
+
+# The PPP backup follows dashboard power, as vehicle-service syncs it on
+# restart: pppd on ttymxc2 against an unpowered DBC reads a permanent break.
+power=$(redis-cli --raw hget vehicle dashboard:power 2>/dev/null)
+if [ "$power" = on ]; then
+    echo "Dashboard is powered, starting the PPP backup link"
+    systemctl start ppp-link.service 2>/dev/null || echo "No PPP backup link on this image"
+fi
