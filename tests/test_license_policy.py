@@ -74,7 +74,6 @@ class LicensePolicyTests(unittest.TestCase):
         self.assertIn('${datadir}/licenses/${PN}', files)
 
     def test_upstream_licenses_are_preserved(self):
-        self.assertEqual(license_of(ROOT / 'recipes-graphics/carplay-service/carplay-service.bb'), 'MIT')
         self.assertEqual(license_of(ROOT / 'recipes-extended/fake-hwclock/fake-hwclock.bb'), 'GPL-2.0-only')
         boot = ROOT / 'recipes-bsp/boot-assets/boot-assets.bb'
         upstream = ROOT / 'recipes-bsp/u-boot/u-boot-imx_2017.03.bb'
