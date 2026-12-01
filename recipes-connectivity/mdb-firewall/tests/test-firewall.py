@@ -161,9 +161,9 @@ except OSError:
     probe("dbc", "198.18.0.1", 8080, True, "PPP outbound and replies")
     probe("wan", "192.168.7.2", 6379, False, "WAN to PPP denied")
     ip("mdb", "link", "set", "ppp0", "name", "usb0")
-    for uplink in ("wlan0", "end0", "eth0"):
+    for uplink, trusted in (("wlan0", False), ("end0", True), ("eth0", False), ("tailscale0", True)):
         ip("mdb", "link", "set", "wwan0", "name", uplink)
-        probe("wan", "192.168.7.1", 8090, False, f"{uplink} ingress denied")
+        probe("wan", "192.168.7.1", 8090, trusted, f"{uplink} ingress {'allowed' if trusted else 'denied'}")
         probe("dbc", "198.18.0.1", 8080, True, f"{uplink} outbound works",
               source="198.18.0.2" if uplink == "eth0" else "192.168.7.2")
         ip("mdb", "link", "set", uplink, "name", "wwan0")
@@ -218,6 +218,13 @@ except OSError:
             policies = inside("mdb", tool, "-S").stdout
             assert "-P INPUT DROP" in policies and "-P FORWARD DROP" in policies
         probe("wan", "192.168.7.1", 8090, False, "failed initial load is default-deny")
+        for address in ("127.0.0.1", "::1"):
+            probe("mdb", address, 6379, True, f"failed initial load keeps loopback {address}")
+        for address in ("192.168.7.1", "fd00:77:7::1"):
+            probe("dbc", address, 6379, True, f"failed initial load keeps USB {address}")
+        ip("mdb", "link", "set", "usb0", "name", "ppp0")
+        probe("dbc", "192.168.7.1", 6379, True, "failed initial load keeps PPP")
+        ip("mdb", "link", "set", "ppp0", "name", "usb0")
     print("ALL CHECKS PASSED", flush=True)
 
 

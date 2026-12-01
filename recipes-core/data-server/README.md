@@ -21,9 +21,9 @@ restarts the process; it never retries using a wildcard address.
 The HTTP listener does not accept connections addressed to the board's WAN,
 VPN or localhost address. Routed administrators must use the stable service IP,
 or forward to it through SSH. Address binding is not an ingress-interface
-filter: the MDB firewall still enforces the trusted `usb0`, `ppp0` and `wg*`
-boundary, including WAN traffic addressed to the private service IP. The
-service remains an unauthenticated read/write/delete endpoint for `/data`.
+filter: the MDB firewall still enforces its trusted-interface boundary,
+including WAN traffic addressed to the private service IP. The service
+remains an unauthenticated read/write/delete endpoint for `/data`.
 
 ## Tests
 

@@ -8,7 +8,9 @@
 # Trust ingress links, not the destination address of a local socket.
 -A INPUT -i usb0 -j ACCEPT
 -A INPUT -i ppp0 -j ACCEPT
+-A INPUT -i end0 -j ACCEPT
 -A INPUT -i wg+ -j ACCEPT
+-A INPUT -i tailscale0 -j ACCEPT
 -A INPUT -p udp --sport 67 --dport 68 -j ACCEPT
 -A INPUT -p icmp --icmp-type destination-unreachable -j ACCEPT
 -A INPUT -p icmp --icmp-type time-exceeded -j ACCEPT

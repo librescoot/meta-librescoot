@@ -3,7 +3,7 @@
 ## DNS service
 
 `/etc/dnsmasq.d/librescoot.conf` serves DNS on `lo`, `usb0`, `ppp0` and
-`wg*`, matching the MDB firewall's trusted interfaces. PPP and routed VPN
+`wg*`, a subset of the MDB firewall's trusted interfaces. PPP and routed VPN
 clients need not belong to a local interface's subnet. Explicit interface
 selectors supersede dnsmasq's default `--local-service` subnet restriction.
 

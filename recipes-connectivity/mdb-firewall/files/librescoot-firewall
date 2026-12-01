@@ -3,11 +3,24 @@ set -eu
 
 rules_dir=${1:-/etc/librescoot/firewall}
 
-# A missing module or invalid ruleset must not expose a permissive boot policy.
-iptables -w 5 -P INPUT DROP
-iptables -w 5 -P FORWARD DROP
-ip6tables -w 5 -P INPUT DROP
-ip6tables -w 5 -P FORWARD DROP
+# An ACCEPT policy means nothing is loaded yet. Deny external ingress in one
+# atomic restore that keeps loopback and physical links open and needs no
+# extension modules. A failed restore below keeps the previous table.
+for family in ip ip6; do
+    if "${family}tables" -w 5 -S INPUT | grep -qx -- '-P INPUT ACCEPT'; then
+        "${family}tables-restore" -w 5 <<'RULES'
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -i lo -j ACCEPT
+-A INPUT -i usb0 -j ACCEPT
+-A INPUT -i ppp0 -j ACCEPT
+-A INPUT -i end0 -j ACCEPT
+COMMIT
+RULES
+    fi
+done
 
 iptables-restore -w 5 --test < "$rules_dir/ipv4.rules"
 ip6tables-restore -w 5 --test < "$rules_dir/ipv6.rules"

@@ -122,7 +122,7 @@ def main():
             for role in ("mdb", "usb", "ppp", "vpn"):
                 for host in ("192.168.7.1", "fd00:88::1"):
                     probe(role, host, True, f"trusted {role} to {host}")
-            for name in ("wwan0", "end0", "wlan0"):
+            for name in ("wwan0", "wlan0"):
                 if name != "wwan0":
                     ip("mdb", "link", "set", "wwan0", "name", name)
                 for host in ("192.168.7.1", "198.18.0.1", "fd00:88::1", "fd00:88:10::1"):

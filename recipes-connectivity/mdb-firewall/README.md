@@ -6,10 +6,12 @@ MDB kernel. NAT, routes and forwarding sysctls remain owned by network setup.
 
 ## Trust boundary
 
-- `lo`, `usb0`, `ppp0` and WireGuard interfaces named `wg*` may reach local
-  services. USB and PPP are trusted physical links; WireGuard peers are trusted
-  administrators. Services reachable through them may provide full vehicle and
-  root access. A connected service laptop must therefore be trusted too.
+- `lo`, `usb0`, `ppp0`, `end0`, WireGuard interfaces named `wg*` and
+  `tailscale0` may reach local services. USB and PPP are trusted physical
+  links. `end0` has no PHY on production boards; on development boards it is a
+  wired bench link. WireGuard and Tailscale peers are trusted administrators.
+  Services reachable through them may provide full vehicle and root access.
+  A connected service laptop must therefore be trusted too.
 - USB, PPP and WireGuard may initiate forwarded connections. Established/related
   replies are accepted. Unsolicited traffic from every other interface is denied,
   regardless of its source or destination IP, including local USB/VPN addresses.
@@ -33,10 +35,17 @@ HTTP on an untrusted network.
 ## Startup and reload
 
 `librescoot-firewall.service` runs before `network-pre.target`. NetworkManager,
-systemd-networkd, PPP and network setup require successful firewall activation.
-The loader sets default-deny policies before validating and installing both rule
-files; a failure is reported to systemd, not ignored. No stop action flushes the
-firewall. Reloads replace the managed tables rather than append rules.
+systemd-networkd, PPP and network setup are ordered after it and want it, but
+still start if it fails. When a table has not been loaded yet (`INPUT` policy
+`ACCEPT`), the loader first installs a lockdown table in a single restore:
+`DROP` policies with only `lo`, `usb0`, `ppp0` and `end0` ingress accepted. It
+uses no extension modules, so it loads even when the full ruleset cannot, for
+example without conntrack support. The loader then validates both rule files and
+installs them. Each restore replaces its table atomically, so a failure leaves
+either the lockdown table or the previously loaded ruleset in place; local
+Redis and the DBC links stay reachable. A failure is reported to systemd, not
+ignored. No stop action flushes the firewall. Reloads replace the managed tables
+rather than append rules.
 
 Rules live in `/etc/librescoot/firewall/`. Apply edits with
 `systemctl reload librescoot-firewall`. They replace the complete managed tables,
@@ -62,6 +71,7 @@ sudo python3 recipes-connectivity/mdb-firewall/tests/test-firewall.py
 The test creates and cleans up private network namespaces. It exercises private
 and VPN destination addresses arriving through WAN, IPv4/IPv6 forwarding,
 internal/VPN access, preservation of outbound NAT and replies, PPP matching, alternative
-uplinks, reload idempotence and invalid ruleset rejection. It also establishes a
-real client-initiated WireGuard tunnel and checks encrypted management ingress.
+uplinks, reload idempotence, invalid ruleset rejection and the lockdown table left
+by a failed initial load. It also establishes a real client-initiated WireGuard
+tunnel and checks encrypted management ingress.
 TCP servers are harmless stand-ins; the test never connects to a vehicle.
