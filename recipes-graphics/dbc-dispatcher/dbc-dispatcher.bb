@@ -5,7 +5,6 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=444cf8f9f11901e2fa0b24a5562ca5fc"
 
 SRC_URI = "git://github.com/librescoot/dbc-dispatcher.git;protocol=https;branch=main"
 SRC_URI += " file://dbc-dispatcher.service"
-SRC_URI += " file://dbc-dispatcher-rpi4.service"
 
 SRCREV = "${AUTOREV}"
 PV = "0.3.0+git"
@@ -40,8 +39,4 @@ do_install() {
 
     install -m 0755 ${B}/dbc-dispatcher ${D}${bindir}/dbc-dispatcher
     install -m 0644 ${UNPACKDIR}/dbc-dispatcher.service ${D}${systemd_system_unitdir}
-}
-
-do_install:append:librescoot-dbc-rpi4() {
-    install -m 0644 ${UNPACKDIR}/dbc-dispatcher-rpi4.service ${D}${systemd_system_unitdir}/dbc-dispatcher.service
 }

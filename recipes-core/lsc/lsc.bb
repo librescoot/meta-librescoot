@@ -21,10 +21,6 @@ GO_INSTALL = "./..."
 GO_LINKSHARED = ""
 GOBUILDFLAGS:remove = "-buildmode=pie"
 
-do_install:prepend:librescoot-dbc-rpi4() {
-    mv ${B}/bin/linux_arm64 ${B}/bin/linux_arm || true
-}
-
 FILES:${PN} += "${sysconfdir}/profile.d/lsc-completion.sh"
 
 # lsd, the web management daemon, ships in the same repo and only makes

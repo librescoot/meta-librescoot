@@ -25,10 +25,6 @@ FILES:${PN} += "${systemd_system_unitdir}/scootui-tui.service"
 SYSTEMD_SERVICE:${PN} = "scootui-tui.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "disable"
 
-do_install:prepend:librescoot-dbc-rpi4() {
-    mv ${B}/bin/linux_arm64 ${B}/bin/linux_arm || true
-}
-
 do_install() {
     install -d ${D}${bindir}
     install -d ${D}${systemd_system_unitdir}

@@ -56,7 +56,7 @@ class ImageFootprintTests(unittest.TestCase):
         self.assertIn("PACKAGE_PREPROCESS_FUNCS:append:class-target", append)
         body = re.search(r"librescoot_prune_qt_styles\(\) \{\n(.*?)\n\}", append, re.S)[1]
         unused = ("FluentWinUI3", "Imagine", "Material", "Universal")
-        for machine in ("unu-dbc", "librescoot-dbc-rpi4", "unu-mdb"):
+        for machine in ("unu-dbc", "unu-mdb"):
             with self.subTest(machine=machine), tempfile.TemporaryDirectory() as tmp:
                 lib = Path(tmp) / "usr/lib"
                 controls = lib / "qml/QtQuick/Controls"

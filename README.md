@@ -14,9 +14,8 @@ The layer declares compatibility with the `wrynose` Yocto layer series in
 
 ## Capabilities
 
-- Defines `unu-mdb` for the i.MX6UL-based main board, `unu-dbc` for the
-  i.MX6DL-based dashboard, and `librescoot-dbc-rpi4` for the Raspberry Pi 4
-  development target.
+- Defines `unu-mdb` for the i.MX6UL-based main board and `unu-dbc` for the
+  i.MX6DL-based dashboard.
 - Defines the `librescoot-mdb` and `librescoot-dbc` distros, with systemd,
   PAM, usrmerge, board-specific feature selection, and Europe/Berlin as the
   default timezone.
@@ -78,7 +77,6 @@ The supported machine and distro identifiers are defined in `conf/machine/` and
 | --- | --- | --- |
 | Main board | `unu-mdb` | `librescoot-mdb` |
 | Dashboard computer | `unu-dbc` | `librescoot-dbc` |
-| Raspberry Pi 4 dashboard development target | `librescoot-dbc-rpi4` | `librescoot-dbc` |
 
 The machine files define board-specific kernel device trees, bootloader and
 Mender storage settings, generated SD-image types, and hardware features. The
@@ -131,8 +129,7 @@ Full images include systemd services, network configuration, and Mender support
 as selected by their recipes. MDB runtime services depend on the board's vehicle
 hardware and its configured network links. DBC runtime services depend on the
 display stack, the MDB datastore link, and, for navigation, routing software and
-map data. The Raspberry Pi 4 machine is a development target with its own
-kernel, firmware, and display configuration.
+map data.
 
 The full image recipes enable root login with an empty password and Dropbear
 SSH features. Treat produced images as development or controlled provisioning

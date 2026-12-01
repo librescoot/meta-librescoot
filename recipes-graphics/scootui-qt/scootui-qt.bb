@@ -18,7 +18,6 @@ SRCREV = "${SCOOTUI_QT_SRCREV}"
 SCOOTUI_QT_GIT_PARAMS = "${@';nobranch=1' if len(d.getVar('SRCREV') or '') == 40 else ';branch=${SCOOTUI_QT_BRANCH}'}"
 SRC_URI = "git://github.com/librescoot/scootui-qt.git;protocol=https${SCOOTUI_QT_GIT_PARAMS}"
 SRC_URI += "file://scootui-qt.service"
-SRC_URI += "file://scootui-qt-rpi4.service"
 SRC_URI += "file://scootui-qt-kms.json"
 SRC_URI:append:unu-dbc = " file://scootui-qt-launch.sh"
 
@@ -89,11 +88,6 @@ do_install:append:unu-dbc() {
     install -m 0644 ${UNPACKDIR}/scootui-qt-kms.json ${D}${sysconfdir}/
     install -d ${D}${libexecdir}/librescoot
     install -m 0755 ${UNPACKDIR}/scootui-qt-launch.sh ${D}${libexecdir}/librescoot/
-}
-
-do_install:append:librescoot-dbc-rpi4() {
-    install -d ${D}${systemd_system_unitdir}
-    install -m 0644 ${UNPACKDIR}/scootui-qt-rpi4.service ${D}${systemd_system_unitdir}/scootui-qt.service
 }
 
 FILES:${PN} = " \

@@ -31,9 +31,4 @@ do_install:append:unu-dbc () {
     install -m 0755 ${UNPACKDIR}/librescoot-aliases-dbc.sh ${D}${sysconfdir}/profile.d/librescoot-aliases.sh
 }
 
-do_install:append:librescoot-dbc-rpi4 () {
-    # Install DBC-specific aliases for RPi4
-    install -m 0755 ${UNPACKDIR}/librescoot-aliases-dbc.sh ${D}${sysconfdir}/profile.d/librescoot-aliases.sh
-}
-
 RDEPENDS:${PN} += "valkey"

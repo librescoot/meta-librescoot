@@ -27,11 +27,9 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 DATA_SERVER_ADDR = "127.0.0.1:8080"
 DATA_SERVER_ADDR:unu-mdb = "192.168.7.1:8080"
 DATA_SERVER_ADDR:unu-dbc = "192.168.7.2:8080"
-DATA_SERVER_ADDR:librescoot-dbc-rpi4 = "192.168.7.2:8080"
 
 RDEPENDS:${PN}:append:unu-mdb = " mdb-netconfig"
 RDEPENDS:${PN}:append:unu-dbc = " dbc-netconfig"
-RDEPENDS:${PN}:append:librescoot-dbc-rpi4 = " dbc-netconfig"
 
 do_install() {
     install -d ${D}${bindir}

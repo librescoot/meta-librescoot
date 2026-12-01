@@ -28,10 +28,6 @@ FILES:${PN} += "${datadir}/librescoot/ota-feed-v2"
 SYSTEMD_SERVICE:${PN} = "librescoot-update.service"
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
-do_install:prepend:librescoot-dbc-rpi4() {
-    mv ${B}/bin/linux_arm64 ${B}/bin/linux_arm || true
-}
-
 do_install() {
     install -d ${D}${bindir}
     install -d ${D}${systemd_system_unitdir}
@@ -51,8 +47,6 @@ do_install() {
     if [ "${MACHINE}" = "unu-mdb" ]; then
         install -m 0644 ${B}/src/github.com/librescoot/update-service/librescoot-update-mdb.service ${D}${systemd_system_unitdir}/librescoot-update.service
     elif [ "${MACHINE}" = "unu-dbc" ]; then
-        install -m 0644 ${B}/src/github.com/librescoot/update-service/librescoot-update-dbc.service ${D}${systemd_system_unitdir}/librescoot-update.service
-    elif [ "${MACHINE}" = "librescoot-dbc-rpi4" ]; then
         install -m 0644 ${B}/src/github.com/librescoot/update-service/librescoot-update-dbc.service ${D}${systemd_system_unitdir}/librescoot-update.service
     fi
 }

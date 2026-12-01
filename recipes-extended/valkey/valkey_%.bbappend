@@ -17,4 +17,3 @@ do_install:append() {
 
 # The DBC talks to the valkey instance on the MDB; it only needs the CLI.
 SYSTEMD_AUTO_ENABLE:${PN}:unu-dbc = "disable"
-SYSTEMD_AUTO_ENABLE:${PN}:librescoot-dbc-rpi4 = "disable"

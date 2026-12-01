@@ -17,9 +17,6 @@ SRC_URI:append:unu-mdb = " file://hostkey-mdb"
 SRC_URI:append:unu-dbc = " file://knownhosts-dbc"
 SRC_URI:append:unu-dbc = " file://hostkey-dbc"
 
-SRC_URI:append:librescoot-dbc-rpi4 = " file://knownhosts-dbc"
-SRC_URI:append:librescoot-dbc-rpi4 = " file://hostkey-dbc"
-
 FILES:${PN} += " \
     /root/.ssh/* \
 "
@@ -39,11 +36,6 @@ do_install:append:unu-mdb() {
 }
 
 do_install:append:unu-dbc() {
-    install -m 0600 ${UNPACKDIR}/knownhosts-dbc ${D}/root/.ssh/known_hosts
-    install -m 0600 ${UNPACKDIR}/hostkey-dbc ${D}${sysconfdir}/dropbear/dropbear_rsa_host_key
-}
-
-do_install:append:librescoot-dbc-rpi4() {
     install -m 0600 ${UNPACKDIR}/knownhosts-dbc ${D}/root/.ssh/known_hosts
     install -m 0600 ${UNPACKDIR}/hostkey-dbc ${D}${sysconfdir}/dropbear/dropbear_rsa_host_key
 }

@@ -9,8 +9,7 @@ import unittest
 
 RECIPE_DIR = Path(__file__).resolve().parents[1]
 RECIPE = RECIPE_DIR / "data-server.bb"
-ADDRESSES = {"unu-mdb": "192.168.7.1:8080", "unu-dbc": "192.168.7.2:8080",
-             "librescoot-dbc-rpi4": "192.168.7.2:8080"}
+ADDRESSES = {"unu-mdb": "192.168.7.1:8080", "unu-dbc": "192.168.7.2:8080"}
 
 
 def install_unit(root, machine):

@@ -6,7 +6,6 @@ The packaged unit listens on the stable board service address:
 | --- | --- |
 | `unu-mdb` | `192.168.7.1:8080` |
 | `unu-dbc` | `192.168.7.2:8080` |
-| `librescoot-dbc-rpi4` | `192.168.7.2:8080` |
 
 The recipe defaults to loopback for other machine configurations. It produces
 machine-specific packages because the installed unit contains the address.

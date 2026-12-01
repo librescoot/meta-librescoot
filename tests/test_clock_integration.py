@@ -93,10 +93,8 @@ class ClockIntegrationTest(unittest.TestCase):
             self.assertNotIn('network-online.target', words(units[name], 'Unit', 'Requires'))
         self.assertIn('--wait=3s', units['librescoot-bluetooth.service']['Service']['ExecStartPre'])
         # The dashboard reads the clock live; it must not wait for clock quality.
-        for name in ('dbc-dispatcher.service', 'dbc-dispatcher-rpi4.service'):
-            p = unit(ROOT / ('recipes-graphics/dbc-dispatcher/files/' + name))
-            self.assertNotIn('clock-coordinator', p.get('Service', 'ExecStartPre', fallback=''))
-            self.assertNotIn('clock-coordinator.service', words(p, 'Unit', 'After'))
+        self.assertNotIn('clock-coordinator', units['dbc-dispatcher.service'].get('Service', 'ExecStartPre', fallback=''))
+        self.assertNotIn('clock-coordinator.service', words(units['dbc-dispatcher.service'], 'Unit', 'After'))
 
 
 if __name__ == '__main__':
