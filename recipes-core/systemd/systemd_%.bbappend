@@ -7,6 +7,9 @@ PACKAGECONFIG:remove:pn-systemd:librescoot-dbc-rpi4 = "logind"
 
 PACKAGECONFIG:append:pn-systemd = " journal-upload microhttpd openssl pstore"
 
+# journal-upload.conf verifies https servers against this bundle.
+RDEPENDS:${PN}-journal-upload += "ca-certificates"
+
 FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
 
 SRC_URI += "file://journald-librescoot.conf"

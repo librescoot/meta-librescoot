@@ -92,6 +92,23 @@ To include GeoClue's modem sources for a custom DBC build, set
 also omits Shapely and the Valhalla tile-building tools. Build map tiles
 separately and install the resulting extracts on the DBC.
 
+Journal upload is off until the `scooter.logserver` setting names a
+`systemd-journal-remote` endpoint; settings-service on the MDB and
+dbc-dispatcher on the DBC then write `/etc/systemd/journal-upload.conf`. An
+`https://` server must present a certificate that chains to the system CA
+bundle (`/etc/ssl/certs/ca-certificates.crt`). For a server with a private or
+self-signed CA, copy the CA certificate to `/data` and override the trust file
+with a drop-in, which takes precedence over the generated file:
+
+```ini
+# /etc/systemd/journal-upload.conf.d/ca.conf
+[Upload]
+TrustedCertificateFile=/data/journal-upload-ca.pem
+```
+
+Then run `systemctl restart systemd-journal-upload`. The drop-in lives on the
+root filesystem, so recreate it after each update.
+
 ## Build and test
 
 There is no standalone unit-test harness in this layer. Validate recipe parsing
