@@ -1,6 +1,5 @@
 # PPP backup link over UART to DBC
 /dev/ttymxc2
-passive
 2500000
 local
 nocrtscts
@@ -9,5 +8,6 @@ nodefaultroute
 192.168.8.1:192.168.8.2
 persist
 holdoff 5
-maxfail 0
+# Failed attempts before switching rates; see ppp-link-rate
+maxfail 2
 lock

@@ -8,5 +8,6 @@ nodefaultroute
 192.168.8.2:192.168.8.1
 persist
 holdoff 5
-maxfail 0
+# Failed attempts before switching rates; see ppp-link-rate
+maxfail 1
 lock

@@ -9,6 +9,7 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/CC-BY-NC-SA-4.0;md5=277261f4a7c
 RDEPENDS:${PN} = "ppp openssl-ossl-module-legacy"
 
 SRC_URI = "file://ppp-link.service \
+           file://ppp-link-rate \
            file://ip-up-backup-routes \
            file://ip-down-backup-routes \
            file://librescoot-link-route-monitor \
@@ -62,6 +63,7 @@ do_install() {
     install -m 0644 ${UNPACKDIR}/librescoot-link-route-monitor.service ${D}${systemd_system_unitdir}
     install -m 0644 ${UNPACKDIR}/librescoot-dbc-link.service ${D}${systemd_system_unitdir}
     install -m 0755 ${UNPACKDIR}/librescoot-link-route-monitor ${D}${libexecdir}
+    install -m 0755 ${UNPACKDIR}/ppp-link-rate ${D}${libexecdir}
     install -m 0755 ${UNPACKDIR}/ip-up-backup-routes ${D}${sysconfdir}/ppp/ip-up.d/50-backup-routes
     install -m 0755 ${UNPACKDIR}/ip-down-backup-routes ${D}${sysconfdir}/ppp/ip-down.d/50-backup-routes
 }

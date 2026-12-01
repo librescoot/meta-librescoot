@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+# Run the PPP link at the peers file's 2.5 Mbaud, falling back to 250 kbaud
+# for a peer on an older release.
+#
+#   ppp-link-rate start     exec pppd at the current rate (ExecStart)
+#   ppp-link-rate stopped   switch rates after a failed run (ExecStopPost)
+#
+# The peers file's maxfail makes pppd exit with EXIT_NEGOTIATION_FAILED (10)
+# after that many attempts in a row without the link coming up. Each such exit
+# switches the rate for systemd's automatic restart. The MDB and DBC use
+# different maxfail counts, so two boards that fell out of step still share a
+# rate long enough to connect.
+#
+# The rate file sits in the unit's runtime directory, which survives automatic
+# restarts but not an explicit stop, so every session starts at the full rate.
+
+RATE_FILE="${PPP_RATE_FILE:-/run/ppp-link/rate}"
+FALLBACK_RATE=250000
+
+# The unit discards stdout to keep pppd's lines from landing twice.
+log() {
+    echo "$*" | systemd-cat -t ppp-link
+}
+
+case "$1" in
+    start)
+        rate=$(cat "$RATE_FILE" 2>/dev/null)
+        [ -z "$rate" ] || log "Running the PPP link at the fallback rate $rate"
+        exec pppd call uart-link nodetach ${rate:+"$rate"}
+        ;;
+    stopped)
+        [ "$EXIT_STATUS" = 10 ] || exit 0
+        if [ -s "$RATE_FILE" ]; then
+            log "No PPP peer at the fallback rate, retrying the full rate"
+            rm -f "$RATE_FILE"
+        else
+            log "No PPP peer at the full rate, retrying at $FALLBACK_RATE"
+            echo "$FALLBACK_RATE" > "$RATE_FILE"
+        fi
+        ;;
+    *)
+        echo "usage: $0 start|stopped" >&2
+        exit 2
+        ;;
+esac

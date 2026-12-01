@@ -8,6 +8,8 @@ keeps the peer reachable over whichever link is alive.
 - `ppp-link.service` and the `uart-link` peers file. Enabled on the DBC;
   explicitly disabled on the MDB, where vehicle-service starts it alongside
   dashboard power.
+- `ppp-link-rate`, which runs pppd for the unit and handles the rate fallback
+  described below.
 - `ip-up-backup-routes` / `ip-down-backup-routes`, installed into pppd's hook
   directories. On PPP up they add a route to the peer's service address with
   metric 200, and on the DBC also a metric-200 default route.
@@ -31,6 +33,21 @@ that is what the monitor does: it probes the peer on the link-specific address
 and installs or removes the metric-50 route. It does not probe without carrier,
 because such a probe would leave through the default route, on the MDB the
 mobile uplink.
+
+## Link rate
+
+The link runs at 2.5 Mbaud. Releases before 1.4.0 ran it at a fixed
+250 kbaud, so a board rolled back across that line would otherwise lose the
+backup link to its peer. pppd exits once `maxfail` attempts in a row fail to
+bring the link up, and `ppp-link-rate` switches between the two rates for the
+next automatic restart. Each attempt takes about 30 s, so with `maxfail 2` on
+the MDB and `maxfail 1` on the DBC an older peer is found within about 75 s. The different counts keep two current boards that fell out of step
+from staying on opposite rates. The MDB side is not `passive`, since a passive
+pppd waits forever and never reaches `maxfail`.
+
+The chosen rate lives in `/run/ppp-link/`, which survives automatic restarts
+but not an explicit stop, so every dashboard power cycle starts at 2.5 Mbaud.
+A session that connected at 250 kbaud stays there until then.
 
 ## Who owns the link
 
@@ -62,6 +79,7 @@ vehicle-service itself syncs the PPP link to when it restarts.
 recipes-connectivity/ppp-link/tests/test-link-routes.sh
 python3 recipes-connectivity/ppp-link/tests/test-link-routes-kernel.py
 recipes-connectivity/ppp-link/tests/test-service-packaging.sh
+recipes-connectivity/ppp-link/tests/test-rate-fallback.sh
 recipes-connectivity/mdb-netconfig/tests/test-usb0-failsafe.sh
 ```
 

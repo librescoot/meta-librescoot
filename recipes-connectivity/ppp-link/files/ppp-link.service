@@ -6,7 +6,11 @@ After=local-fs.target systemd-tmpfiles-setup.service
 Type=simple
 # pppd 2.5 locks the tty under /var/lock, a symlink into /run/lock
 ExecStartPre=/bin/mkdir -p /run/lock
-ExecStart=/usr/sbin/pppd call uart-link nodetach
+ExecStart=/usr/libexec/ppp-link-rate start
+ExecStopPost=/usr/libexec/ppp-link-rate stopped
+# Holds the fallback rate across automatic restarts only; see ppp-link-rate.
+RuntimeDirectory=ppp-link
+RuntimeDirectoryPreserve=restart
 
 # pppd may retain EXIT_USER_REQUEST (5) or EXIT_HANGUP (16) when systemd
 # intentionally stops it after the peer has already closed the UART link.

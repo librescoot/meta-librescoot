@@ -28,7 +28,12 @@ assert_line '    install -m 0644 ${UNPACKDIR}/ppp-link.service ${D}${systemd_sys
 # not the unused /var/run/pppd/lock path.
 assert_line 'After=local-fs.target systemd-tmpfiles-setup.service' "$UNIT"
 assert_line 'ExecStartPre=/bin/mkdir -p /run/lock' "$UNIT"
-assert_line 'ExecStart=/usr/sbin/pppd call uart-link nodetach' "$UNIT"
+assert_line 'ExecStart=/usr/libexec/ppp-link-rate start' "$UNIT"
+assert_line 'ExecStopPost=/usr/libexec/ppp-link-rate stopped' "$UNIT"
+assert_line 'RuntimeDirectory=ppp-link' "$UNIT"
+assert_line 'RuntimeDirectoryPreserve=restart' "$UNIT"
+grep -Fq 'file://ppp-link-rate' "$RECIPE"
+assert_line '    install -m 0755 ${UNPACKDIR}/ppp-link-rate ${D}${libexecdir}' "$RECIPE"
 
 # Intentional shutdown can preserve pppd's user-request or hangup status. Both
 # must report cleanly, while any unexpected daemon exit must still be restarted.
