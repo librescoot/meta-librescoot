@@ -1,12 +1,12 @@
 # Class for Librescoot Go services - versioning from git tags
 #
-# This class injects version information from git tags into Go binaries
-# via ldflags, similar to what the Makefile does with:
-#   -X main.version=$(git describe --tags --always --dirty)
+# This class injects version information into Go binaries via ldflags,
+# -X main.version=<version>, where the version is the pinned release tag or
+# git describe output (librescoot-version.bbclass).
 #
 # It also sets PV and PKGV to reflect the git-derived version.
 
-inherit go-mod
+inherit go-mod librescoot-version
 
 # Lay out the go module under ${S}/src/${GO_IMPORT}. We must NOT let SRC_URI's
 # destsuffix depend on the git-derived PV: librescoot-go sets PV = "0.0+git${SRCPV}",
@@ -46,11 +46,8 @@ do_compile() {
     REVISION="unknown"
 
     if [ -n "$GITDIR" ]; then
-        ORIGDIR="$(pwd)"
-        cd "$GITDIR"
-        VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "unknown")
-        REVISION=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
-        cd "$ORIGDIR"
+        VERSION=$(librescoot_version "$GITDIR")
+        REVISION=$(git -C "$GITDIR" rev-parse --short HEAD 2>/dev/null || echo "unknown")
         bbnote "librescoot-go: Found git version=$VERSION revision=$REVISION in $GITDIR"
     else
         # Fallback: use SRCREV if available

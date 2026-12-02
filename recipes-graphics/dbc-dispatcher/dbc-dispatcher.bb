@@ -12,7 +12,7 @@ PV = "0.3.0+git"
 
 DEPENDS = "systemd hiredis"
 
-inherit systemd pkgconfig
+inherit systemd pkgconfig librescoot-version
 
 RDEPENDS:${PN} += "scootui-qt curl ffmpeg"
 
@@ -23,8 +23,7 @@ SYSTEMD_AUTO_ENABLE:${PN} = "enable"
 
 do_compile() {
     cd ${S}
-    GITDIR="${S}"
-    VERSION=$(cd $GITDIR && git describe --tags --always --dirty 2>/dev/null || echo "dev")
+    VERSION=$(librescoot_version "${S}")
 
     ${CC} ${CFLAGS} ${LDFLAGS} \
         $(pkg-config --cflags libsystemd hiredis) \
