@@ -23,6 +23,7 @@ GOBUILDFLAGS:remove = "-buildmode=pie"
 FILES:${PN} += "/usr/lib/systemd/system/librescoot-update.service"
 FILES:${PN} += "/usr/bin/mender-apply-delta.py"
 FILES:${PN} += "${datadir}/librescoot/ota-feed-v2"
+FILES:${PN} += "${datadir}/librescoot/ota-supported-capabilities"
 
 # MDB gets mdb service, DBC gets dbc service
 SYSTEMD_SERVICE:${PN} = "librescoot-update.service"
@@ -42,6 +43,12 @@ do_install() {
         printf 'v2\nrelease-%s\n' '${LIBRESCOOT_VERSION}' > ${D}${datadir}/librescoot/ota-feed-v2
         chmod 0644 ${D}${datadir}/librescoot/ota-feed-v2
     fi
+
+    # Declares that this image's Mender decoder installs zstd payloads; the
+    # updater offers zstd artifacts only when this and the zstd tool exist.
+    install -d ${D}${datadir}/librescoot
+    printf 'payload.zstd\n' > ${D}${datadir}/librescoot/ota-supported-capabilities
+    chmod 0644 ${D}${datadir}/librescoot/ota-supported-capabilities
     
     # Install appropriate systemd service based on device type
     if [ "${MACHINE}" = "unu-mdb" ]; then
