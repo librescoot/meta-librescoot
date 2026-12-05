@@ -1,7 +1,9 @@
 #!/bin/sh
 # Launch the boot animation. Reads boot.animation=<name> from the kernel
-# command line, defaults to "librescoot". Only the stock theme holds its last
-# frame (--once); the others loop until the dashboard takes the display over.
+# command line, defaults to "librescoot". The default theme waits in its marked
+# holds for the dashboard and ends in a looping final hold; --once only matters
+# if its stream is missing markers. The others loop until the dashboard takes
+# the display over.
 ANIM=$(sed -n 's/.*boot\.animation=\([^ ]*\).*/\1/p' /proc/cmdline)
 ANIM=${ANIM:-librescoot}
 AUDIO_DEVICE=${BOOT_ANIMATION_AUDIO_DEVICE:-auto}

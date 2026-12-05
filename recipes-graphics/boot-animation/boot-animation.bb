@@ -75,7 +75,8 @@ do_compile() {
         -o ${B}/check-stream ${S}/tests/check_stream.c \
         ${S}/stream_format.c -lz
 
-    # librescoot plays once and holds its last frame; the other themes loop.
+    # librescoot carries hold and exit markers and ends in its own looping
+    # hold; the other themes loop as a whole.
     ${B}/lottie2stream ${UNPACKDIR}/librescoot.json \
         ${BOOT_ANIMATION_WIDTH} ${BOOT_ANIMATION_HEIGHT} ${BOOT_ANIMATION_FPS} \
         ${B}/librescoot.lsba
