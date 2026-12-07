@@ -21,7 +21,11 @@ Three parts, each with its own local timeline:
                            the flame bursts out and crystallizes, its
                            reflection growing in with it
   3. logotype              the line scans down through the type, revealing
-                           it and fading as it goes; the flame settles
+                           it light grey and fading as it goes; the type
+                           swells up to white as the flame settles
+
+The terminal hold loops: the flame keeps flickering, and its light and the
+type breathe together.
 
 Hold boundaries sit on multiples of 4 frames so they land on stream frames
 when packed at 25 fps.
@@ -49,7 +53,8 @@ P2_CRYSTAL = (196, 256)  # and settles into the styled flame
 P2_SCAN = (168, 192)     # the line scans down through the logotype, revealing it
 SHAKE = 7                # jolt at the burst, in composition units, decays over 0.2 s
 
-P3 = 48                  # terminal hold
+P3 = 240                 # terminal hold: the flame lives on and its light breathes
+LIVE = 0.1               # flame turbulence left once it has crystallized
 
 T2 = P1
 T3 = P1 + P2   # start of the terminal hold
@@ -499,13 +504,17 @@ def flame_layers(assets):
     u0, u1 = T2 + P2_BURST[0], T2 + P2_BURST[1]
     c0, c1 = T2 + P2_CRYSTAL[0], T2 + P2_CRYSTAL[1]
 
+    h0, h1, hm = T3, T3 + P3, T3 + P3 // 2
+
     def amp(f):
         if f <= c0:
             return 1.0
         u = min((f - c0) / (c1 - c0), 1)
-        return (1 - u) ** 2
+        return LIVE + (1 - LIVE) * (1 - u) ** 2
 
-    frames = list(range(f0, c1, 4)) + [c1]
+    # The flame keeps flickering through the terminal hold. Its waves loop
+    # every 40 frames, which divides the hold, so the loop is seamless.
+    frames = list(range(f0, h1, 4)) + [h1]
     outer = anim(*[(f, [flame_shape(amp(f), f)], LINEAR) for f in frames])
     inner = anim(*[(f, [flame_shape(amp(f), f, seed=0.37, shrink=0.55)], LINEAR) for f in frames])
 
@@ -519,7 +528,10 @@ def flame_layers(assets):
     pos += [(f, shaken(f, [CX, GROUND_Y]), LINEAR) for f in range(f1 + 4, u1, 4)] + [(u1, [CX, GROUND_Y])]
     scale = anim((f0, [lamp, lamp * 0.6], EASE_OUT), (f1, [lamp * 1.5, lamp * 1.9]),
                  (u0, [lamp * 1.5, lamp * 1.9], EASE_OUT), (u1, [FLAME_SCALE * 0.98, FLAME_SCALE * 1.12]),
-                 (c0 + 20, [FLAME_SCALE, FLAME_SCALE * 1.04]), (c1, [FLAME_SCALE, FLAME_SCALE]))
+                 (c0 + 20, [FLAME_SCALE, FLAME_SCALE * 1.04]), (c1, [FLAME_SCALE, FLAME_SCALE]),
+                 # breathing through the hold
+                 (h0, [FLAME_SCALE, FLAME_SCALE]), (hm, [FLAME_SCALE * 1.01, FLAME_SCALE * 1.03]),
+                 (h1, [FLAME_SCALE, FLAME_SCALE]))
 
     # Figma gradient; while the flame is loose its tips fade out.
     r = GRAD_RX
@@ -545,7 +557,7 @@ def flame_layers(assets):
     rc = (536, 1364)
     refl_s = {"a": 1, "k": [dict(k, s=[k["s"][0], k["s"][0]]) for k in scale["k"]]}
     reflection = shape_layer("flame reflection", [], a=static(list(FLAME_BASE)), p=anim(*pos), s=refl_s,
-                             o=anim((u0, 0, EASE_OUT), (u1, 30), (c1, 50)))
+                             o=anim((u0, 0, EASE_OUT), (u1, 30), (c1, 50), (h0, 50), (hm, 64), (h1, 50)))
     reflection["shapes"] = [{"ty": "gr", "it": [
         ellipse(1072, p=rc),
         gradient(2, rc, (rc[0] + 536, rc[1]), [(0, [0.239, 0.973, 1]), (0.106, [0.239, 0.973, 1]),
@@ -558,7 +570,8 @@ def flame_layers(assets):
                                 p=anim((b0, [0, -CORE_RY]), (b1, [0, -CORE_RY]), (f0, [0, -CORE_RY]), (u0, [0, -100]),
                                        (u1, [0, -240]))),
                         fill(CYAN)],
-        blur=40, p=anim(*pos), o=anim((b0, 0), (b1, 30), (f0, 30), (f1, 10), (u1, 20), (c1, 0)))
+        blur=40, p=anim(*pos), o=anim((b0, 0), (b1, 30), (f0, 30), (f1, 10), (u1, 20), (c1, 12),
+                                      (h0, 12), (hm, 28), (h1, 12)))
     return [light, reflection, inner_layer, outer_layer]
 
 
@@ -583,8 +596,13 @@ def logotype_layers():
         x0, x1 = 235.5 - LINE_W / 2, 235.5 + LINE_W / 2
         y0, y1 = TYPE_TOP - TYPE_Y + 46, y - TYPE_Y + 46
         return path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [[0, 0]] * 4, [[0, 0]] * 4, closed=True)
+    # The type comes in light grey and swells up in two slow breaths, then
+    # breathes with the flame light through the terminal hold.
+    h1, hm = T3 + P3, T3 + P3 // 2
+    pulse = anim((s0, 65, EASE), (s0 + 34, 86, EASE), (s0 + 58, 76, EASE), (T3, 92, EASE),
+                 (hm, 100, EASE), (h1, 92))
     logotype = image_layer(
-        "librescoot logotype", "6", a=static([235.5, 46]), p=static([CX, TYPE_Y]))
+        "librescoot logotype", "6", a=static([235.5, 46]), p=static([CX, TYPE_Y]), o=pulse)
     logotype["hasMask"] = True
     logotype["masksProperties"] = [{"inv": False, "mode": "a", "o": static(100), "x": static(0),
                                     "pt": anim(*[(f, band(y_at(f)), LINEAR) for f in frames])}]
