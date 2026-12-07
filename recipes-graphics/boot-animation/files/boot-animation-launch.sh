@@ -4,6 +4,13 @@
 # holds for the dashboard and ends in a looping final hold; --once only matters
 # if its stream is missing markers. The others loop until the dashboard takes
 # the display over.
+
+# The dashboard signals every process in this unit (SIGUSR1 cue, SIGUSR2
+# handover). Ignore both until the player installs its handlers; the ignored
+# disposition survives exec, and --cue-if-running recovers a cue sent early.
+trap '' USR1 USR2
+echo 0 > /sys/class/vtconsole/vtcon1/bind
+
 ANIM=$(sed -n 's/.*boot\.animation=\([^ ]*\).*/\1/p' /proc/cmdline)
 ANIM=${ANIM:-librescoot}
 AUDIO_DEVICE=${BOOT_ANIMATION_AUDIO_DEVICE:-auto}
@@ -40,4 +47,5 @@ if [ "$SOUND_ENABLED" = 1 ] && [ -n "$SOUND_NAME" ] && [ -f "$SOUND_DIR/$SOUND_N
 fi
 
 exec /usr/bin/boot-animation $INTRO "$SOUND_DIR/${ANIM}.json" --fps 25 --fade-ms 1000 \
-    --audio-device "$AUDIO_DEVICE" $ONCE $SOUND
+    --audio-device "$AUDIO_DEVICE" $ONCE $SOUND \
+    --cue-if-running /sys/fs/cgroup/system.slice/scootui-qt.service/cgroup.procs

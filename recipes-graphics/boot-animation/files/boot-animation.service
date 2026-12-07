@@ -4,11 +4,14 @@ DefaultDependencies=no
 After=systemd-remount-fs.service
 Before=multi-user.target
 ConditionPathExists=/dev/fb0
+# It is wanted by sysinit.target, so any later unit that pulls in sysinit.target
+# would start it again once it has exited; play it once per boot.
+ConditionPathExists=!/run/boot-animation.done
 
 [Service]
-ExecStartPre=/bin/sh -c "echo 0 > /sys/class/vtconsole/vtcon1/bind"
 ExecStart=/usr/libexec/librescoot/boot-animation-launch.sh
 Type=exec
+ExecStopPost=/bin/touch /run/boot-animation.done
 
 [Install]
 WantedBy=sysinit.target
