@@ -29,7 +29,7 @@ class DbcBootCrossfadeTest(unittest.TestCase):
         unit = (GRAPHICS / "scootui-qt/files/scootui-qt.service").read_text()
         self.assertIn("ExecStart=/usr/libexec/librescoot/scootui-qt-launch.sh", unit)
         plugin = (ROOT / "recipes-qt/qt6/qt-eglfs-fbdev.bb").read_text()
-        self.assertIn('SRCREV = "8553f62498c5ead9330ac1e41bb5f6fd3b283010"', plugin)
+        self.assertIn('SRCREV = "fa930baa5bd061e304f930d26ebfe070b1feeac7"', plugin)
         self.assertIn('PV = "0.1.1+git${SRCPV}"', plugin)
         self.assertIn("qt6-cmake", plugin)
         self.assertIn("LICENSE.CC-BY-NC-SA-4.0", plugin)

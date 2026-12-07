@@ -13,7 +13,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=fb5d051e53001fdff7fec0f368f47190 \
 # when the branch is named. Release pins are fetched by SHA and may not be
 # reachable from any branch, so naming one makes the fetcher reject them.
 SCOOTUI_QT_BRANCH ??= "main"
-SCOOTUI_QT_SRCREV ??= "${AUTOREV}"
+SCOOTUI_QT_SRCREV ??= "1a36857e9363e4c0089b5529ec2e46a7577bffe7"
 SRCREV = "${SCOOTUI_QT_SRCREV}"
 SCOOTUI_QT_GIT_PARAMS = "${@';nobranch=1' if len(d.getVar('SRCREV') or '') == 40 else ';branch=${SCOOTUI_QT_BRANCH}'}"
 SRC_URI = "git://github.com/librescoot/scootui-qt.git;protocol=https${SCOOTUI_QT_GIT_PARAMS}"

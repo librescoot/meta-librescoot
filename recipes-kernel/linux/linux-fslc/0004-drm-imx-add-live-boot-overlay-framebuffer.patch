@@ -2,9 +2,11 @@ From: Teal Bauer <teal@starsong.eu>
 Subject: [PATCH] drm/imx: expose a live boot overlay framebuffer
 
 Keep the boot animation on the primary framebuffer while the dashboard
-renders through the GPU render node into an XRGB8888 overlay framebuffer.
+renders through the GPU render node into an ARGB8888 overlay framebuffer.
 Expose its global alpha through sysfs for the first-frame crossfade without
-letting primary page flips overwrite the foreground alpha controls.
+letting primary page flips overwrite the foreground alpha controls, and let
+userspace switch the display processor to the alpha byte of each overlay
+pixel for transitions that reveal the dashboard region by region.
 
 Attach and detach the overlay through DRM atomic state, retry deadlocks
 without leaking states, serialize alpha writes, and retain mapped buffers
@@ -14,7 +16,7 @@ Upstream-Status: Inappropriate [Librescoot DBC display integration]
 Signed-off-by: Teal Bauer <teal@starsong.eu>
 
 diff --git a/drivers/gpu/drm/imx/ipuv3/imx-drm-core.c b/drivers/gpu/drm/imx/ipuv3/imx-drm-core.c
-index 4cfabcf73..d441dd638 100644
+index 4cfabcf..dd63b30 100644
 --- a/drivers/gpu/drm/imx/ipuv3/imx-drm-core.c
 +++ b/drivers/gpu/drm/imx/ipuv3/imx-drm-core.c
 @@ -13,8 +13,17 @@
@@ -35,7 +37,7 @@ index 4cfabcf73..d441dd638 100644
  #include <drm/drm_drv.h>
  #include <drm/drm_fbdev_dma.h>
  #include <drm/drm_gem_dma_helper.h>
-@@ -29,9 +38,475 @@
+@@ -29,9 +38,520 @@
  
  #define MAX_CRTC	4
  
@@ -58,6 +60,7 @@ index 4cfabcf73..d441dd638 100644
 +	u8 alpha;
 +	struct delayed_work setup_work;
 +	bool attached;
++	bool pixel_alpha;
 +	struct mutex lock;
 +};
 +
@@ -84,6 +87,26 @@ index 4cfabcf73..d441dd638 100644
 +	.fb_mmap = imx_overlay_fb_mmap,
 +};
 +
++/*
++ * Raw DP register path. No DRM atomic commit, so there is nothing to contend
++ * with the compositor's page flips: a fade step is a register write and cannot
++ * be delayed or backed off. ipu_plane_atomic_update() only re-applies the
++ * alpha when the plane state changes, so this value persists.
++ *
++ * With pixel_alpha set, the DP leaves global alpha mode and blends with the
++ * alpha byte of each overlay pixel instead; the global value is kept for when
++ * it is cleared again.
++ */
++static int imx_overlay_set_dp_alpha(struct imx_overlay_fbdev *ofb, u8 alpha)
++{
++	struct ipu_plane *ipu_plane = to_ipu_plane(ofb->overlay);
++
++	if (!ipu_plane->dp)
++		return -ENODEV;
++	return ipu_dp_set_global_alpha(ipu_plane->dp, !ofb->pixel_alpha, alpha,
++				       false);
++}
++
 +static ssize_t overlay_alpha_show(struct device *dev,
 +				  struct device_attribute *attr, char *buf)
 +{
@@ -108,29 +131,17 @@ index 4cfabcf73..d441dd638 100644
 +	mutex_lock(&ofb->lock);
 +	if (alpha == 0) {
 +		ret = imx_overlay_atomic_disable(ofb);
-+	} else if (!ofb->attached) {
-+		/* First non-zero alpha: attach the plane once. */
-+		ret = imx_overlay_atomic_commit(ofb, (u16)alpha << 8 | alpha);
 +	} else {
++		/* First non-zero alpha: attach the plane once. */
++		if (!ofb->attached)
++			ret = imx_overlay_atomic_commit(ofb, (u16)alpha << 8 | alpha);
 +		/*
-+		 * Raw DP register path. No DRM atomic commit, so there is
-+		 * nothing to contend with the compositor's page flips: a fade
-+		 * step is a register write and cannot be delayed or backed off.
-+		 * ipu_plane_atomic_update() only re-applies the global alpha
-+		 * when the plane state changes, so this value persists.
++		 * The attach commit picks the blend mode from the ARGB format,
++		 * so it is set again here. No re-arm: the attach went through
++		 * the full plane path, which enables the DP channel.
 +		 */
-+		struct ipu_plane *ipu_plane = to_ipu_plane(ofb->overlay);
-+
-+		/*
-+		 * No re-arm here: the attach commit above went through the full
-+		 * plane path, which enables the DP channel. Re-arming on every
-+		 * step would issue an extra SRM update per step for nothing.
-+		 */
-+		if (ipu_plane->dp)
-+			ipu_dp_set_global_alpha(ipu_plane->dp, true, alpha,
-+						false);
-+		else
-+			ret = -ENODEV;
++		if (!ret)
++			ret = imx_overlay_set_dp_alpha(ofb, alpha);
 +	}
 +
 +	if (!ret)
@@ -140,6 +151,37 @@ index 4cfabcf73..d441dd638 100644
 +}
 +
 +static DEVICE_ATTR_RW(overlay_alpha);
++
++static ssize_t overlay_pixel_alpha_show(struct device *dev,
++					struct device_attribute *attr, char *buf)
++{
++	struct fb_info *info = dev_get_drvdata(dev);
++	struct imx_overlay_fbdev *ofb = info->par;
++
++	return sysfs_emit(buf, "%u\n", READ_ONCE(ofb->pixel_alpha));
++}
++
++static ssize_t overlay_pixel_alpha_store(struct device *dev,
++					 struct device_attribute *attr,
++					 const char *buf, size_t count)
++{
++	struct fb_info *info = dev_get_drvdata(dev);
++	struct imx_overlay_fbdev *ofb = info->par;
++	bool enable;
++	int ret = 0;
++
++	if (kstrtobool(buf, &enable))
++		return -EINVAL;
++
++	mutex_lock(&ofb->lock);
++	WRITE_ONCE(ofb->pixel_alpha, enable);
++	if (ofb->attached)
++		ret = imx_overlay_set_dp_alpha(ofb, ofb->alpha);
++	mutex_unlock(&ofb->lock);
++	return ret ? ret : count;
++}
++
++static DEVICE_ATTR_RW(overlay_pixel_alpha);
 +
 +static int imx_overlay_atomic_commit(struct imx_overlay_fbdev *ofb, u16 alpha)
 +{
@@ -336,7 +378,7 @@ index 4cfabcf73..d441dd638 100644
 +
 +	width = ofb->crtc->state->adjusted_mode.hdisplay;
 +	height = ofb->crtc->state->adjusted_mode.vdisplay;
-+	format = DRM_FORMAT_XRGB8888;
++	format = DRM_FORMAT_ARGB8888;
 +
 +	if (!width || !height) {
 +		schedule_delayed_work(&ofb->setup_work, msecs_to_jiffies(100));
@@ -392,12 +434,11 @@ index 4cfabcf73..d441dd638 100644
 +	info->var.xres_virtual = width;
 +	info->var.yres_virtual = height;
 +	/*
-+	 * XRGB8888, matching the primary plane's fbdev (the kernel
-+	 * command line sets imxdrm.legacyfb_depth=32). The IPU DP does not
-+	 * composite an RGB565 overlay in this arrangement, and matching the
-+	 * primary also lets userspace treat both planes identically.
-+	 * transp stays zero-length, i.e. no alpha channel: the fade is the
-+	 * DP global alpha, not per-pixel alpha.
++	 * 32 bpp, matching the primary plane's fbdev (the kernel command
++	 * line sets imxdrm.legacyfb_depth=32). The IPU DP does not composite
++	 * an RGB565 overlay in this arrangement. The alpha byte is only used
++	 * while overlay_pixel_alpha is set; otherwise the DP global alpha
++	 * applies to the whole plane.
 +	 */
 +	info->var.bits_per_pixel = 32;
 +	info->var.red.offset = 16;
@@ -406,6 +447,8 @@ index 4cfabcf73..d441dd638 100644
 +	info->var.green.length = 8;
 +	info->var.blue.offset = 0;
 +	info->var.blue.length = 8;
++	info->var.transp.offset = 24;
++	info->var.transp.length = 8;
 +	info->var.activate = FB_ACTIVATE_NOW;
 +
 +	info->screen_buffer = map.vaddr;
@@ -425,9 +468,12 @@ index 4cfabcf73..d441dd638 100644
 +	ret = device_create_file(info->dev, &dev_attr_overlay_alpha);
 +	if (ret)
 +		DRM_DEV_ERROR(drm->dev, "failed to expose overlay alpha: %d\n", ret);
++	ret = device_create_file(info->dev, &dev_attr_overlay_pixel_alpha);
++	if (ret)
++		DRM_DEV_ERROR(drm->dev, "failed to expose overlay pixel alpha: %d\n", ret);
 +
 +	DRM_DEV_INFO(drm->dev,
-+		     "overlay fbdev registered as fb%d (%ux%u XRGB8888)\n",
++		     "overlay fbdev registered as fb%d (%ux%u ARGB8888)\n",
 +		     info->node, width, height);
 +	return;
 +
@@ -460,6 +506,7 @@ index 4cfabcf73..d441dd638 100644
 +
 +	cancel_delayed_work_sync(&ofb->setup_work);
 +	if (ofb->info) {
++		device_remove_file(ofb->info->dev, &dev_attr_overlay_pixel_alpha);
 +		device_remove_file(ofb->info->dev, &dev_attr_overlay_alpha);
 +		if (ofb->attached)
 +			imx_overlay_atomic_disable(ofb);
@@ -512,7 +559,7 @@ index 4cfabcf73..d441dd638 100644
  DEFINE_DRM_GEM_DMA_FOPS(imx_drm_driver_fops);
  
  void imx_drm_connector_destroy(struct drm_connector *connector)
-@@ -251,6 +726,8 @@ static int imx_drm_bind(struct device *dev)
+@@ -251,6 +771,8 @@ static int imx_drm_bind(struct device *dev)
  
  	drm_fbdev_dma_setup(drm, legacyfb_depth);
  
@@ -522,7 +569,7 @@ index 4cfabcf73..d441dd638 100644
  
  err_poll_fini:
 diff --git a/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.c b/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.c
-index 704c54975..04b8bd7d1 100644
+index 704c549..04b8bd7 100644
 --- a/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.c
 +++ b/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.c
 @@ -36,11 +36,6 @@ static unsigned int ipu_src_rect_width(const struct drm_plane_state *state)
@@ -648,7 +695,7 @@ index 704c54975..04b8bd7d1 100644
  			BIT(DRM_COLOR_YCBCR_BT601) |
  			BIT(DRM_COLOR_YCBCR_BT709),
 diff --git a/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.h b/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.h
-index 6d544e6ce..94055fa55 100644
+index 6d544e6..94055fa 100644
 --- a/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.h
 +++ b/drivers/gpu/drm/imx/ipuv3/ipuv3-plane.h
 @@ -29,6 +29,11 @@ struct ipu_plane {
