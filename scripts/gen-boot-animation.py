@@ -105,7 +105,7 @@ def anim(*keys):
     out = []
     for n, key in enumerate(keys):
         frame, value = key[0], key[1]
-        k = {"t": frame, "s": value if isinstance(value, (list, dict)) else [value]}
+        k = {"t": frame, "s": value if isinstance(value, list) else [value]}
         if n < len(keys) - 1:
             k.update(key[2] if len(key) > 2 else EASE)
         out.append(k)
