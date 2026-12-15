@@ -39,6 +39,7 @@ DEPENDS = " \
     qtmultimedia \
     qtdeclarative-native \
     qtshadertools \
+    qtshadertools-native \
     qtsvg \
     qttools \
     qmaplibre \
