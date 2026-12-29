@@ -69,7 +69,7 @@
     "service_defaults": {
       "radius": 0,
       "minimum_reachability": 50,
-      "search_cutoff": 35000,
+      "search_cutoff": 500,
       "node_snap_tolerance": 5,
       "street_side_tolerance": 5,
       "street_side_max_distance": 1000,
