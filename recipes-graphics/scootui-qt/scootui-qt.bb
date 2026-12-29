@@ -89,6 +89,9 @@ do_install:append:unu-dbc() {
     install -m 0644 ${UNPACKDIR}/scootui-qt-kms.json ${D}${sysconfdir}/
     install -d ${D}${libexecdir}/librescoot
     install -m 0755 ${UNPACKDIR}/scootui-qt-launch.sh ${D}${libexecdir}/librescoot/
+    if [ -x ${B}/bin/regional-routing ]; then
+        install -m 0755 ${B}/bin/regional-routing ${D}${libexecdir}/librescoot/
+    fi
 }
 
 FILES:${PN} = " \

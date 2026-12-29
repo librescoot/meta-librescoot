@@ -18,7 +18,8 @@ WorkingDirectory=/data/valhalla
 # traffic. The concurrency argument is the second positional arg to
 # valhalla_service; undocumented except in the binary's usage string
 # and src/valhalla_service.cc.
-ExecStart=/usr/bin/valhalla_service /etc/valhalla/valhalla_config.json 1
+# Older dashboards and independent regional archives use the active tar.
+ExecStart=:/bin/sh -c 'helper=/usr/libexec/librescoot/regional-routing; config=; if [ -x "$helper" ]; then config=$("$helper"); fi; exec /usr/bin/valhalla_service "${config:-/etc/valhalla/valhalla_config.json}" 1'
 Restart=always
 RestartSec=5
 # Route calculations crunch the 672 MB tile extract; the dashboard renders
